@@ -7,7 +7,7 @@
 
 ## ติดตั้งแบบง่าย
 
-ต้องมี Windows 10/11 และ [Python 3.11 ขึ้นไป](https://www.python.org/downloads/windows/) (ติ๊ก *Add python.exe to PATH* ตอนติดตั้ง)
+ต้องมี Windows 10/11 และ [Python 3.11 ขึ้นไป](https://www.python.org/downloads/windows/) ใช้ตัวติดตั้งมาตรฐานและติ๊ก *Add python.exe to PATH* เครื่องมือต้องใช้ทั้ง `python.exe` และ `pythonw.exe` ที่อยู่โฟลเดอร์เดียวกัน
 
 1. ดาวน์โหลด: กด **Code → Download ZIP** บนหน้า GitHub แล้วแตกไฟล์ไว้ในที่ถาวร เช่น `Documents\Codex Config Guard`
    (หรือ `git clone https://github.com/OkayOkay101/codex-config-guard.git`)
@@ -26,9 +26,21 @@
 | ลากไฟล์ใส่ `Apply-Draft.cmd` | `.\Guard.ps1 apply C:\path\draft.toml` | ตรวจไฟล์ร่าง สำรอง แล้วแทนที่แบบ atomic |
 | `Restore.cmd` | `.\Guard.ps1 restore` | คืนสำเนาล่าสุดที่ผ่านการตรวจ |
 
-`apply` รักษา bytes ความคิดเห็น และรูปแบบขึ้นบรรทัดเดิม ไฟล์ร่างต้องเป็นคนละไฟล์กับ config จริง ส่วน `restore` จะไม่ย้อนรุ่นถ้าไฟล์ปัจจุบันตรงกับสำเนาล่าสุดอยู่แล้ว
+`apply` รักษา bytes ความคิดเห็น และรูปแบบขึ้นบรรทัดเดิม ระบบตรวจไฟล์ร่างก่อนเขียนอะไรทั้งสิ้น อย่าใช้ไฟล์ config จริงเป็นไฟล์ร่าง เพราะเครื่องมือไม่ได้ตรวจกรณีนี้
+
+`restore` จะไม่ย้อนรุ่นถ้าไฟล์ปัจจุบันตรงกับสำเนาล่าสุดอยู่แล้ว ในกรณีนั้นระบบจะเขียนข้อมูลเดิมซ้ำ บันทึกเหตุการณ์ `restored` และแสดง tray balloon
+
+**รหัสออก (exit code)** คำสั่ง `check` และ `status` จะออกด้วย `0` เมื่อไฟล์จริงเป็น TOML ที่ถูกต้อง และออกด้วย `2` เมื่อไม่ถูกต้อง คำสั่ง `apply` และ `restore` ออกด้วย `0` เมื่อสำเร็จ หากเกิดข้อผิดพลาดจะออกด้วย `2` และพิมพ์ `{"ok": false, "error": "..."}` พร้อมรหัสสั้น ๆ เช่น `no_valid_backup` หรือ `config_changed`
 
 ตัวเฝ้าดูใช้ `pythonw` (ไม่มีหน้าต่างคอนโซล) ตรวจทุก 2 วินาที และรอไฟล์นิ่งอย่างน้อย 3 วินาทีก่อนสำรองหรือกู้คืน
+
+## ตรวจสอบการติดตั้ง
+
+```powershell
+.\Verify-Installation.ps1
+```
+
+สคริปต์จะหยุดงาน *Codex Config Guard* (รอไม่เกิน 20 วินาที) เริ่มใหม่ แล้วรอ heartbeat จากโปรเซสใหม่ไม่เกิน 60 วินาที จากนั้นพิมพ์รายงาน JSON ประกอบด้วยสถานะงาน trigger ตอนล็อกอิน ระดับสิทธิ์ process ID ใหม่ และสถานะไฟล์ config จริง สคริปต์จะล้มเหลวหาก config จริงไม่ถูกต้อง การเริ่มงานใหม่ทำให้ตัวเฝ้าดูหยุดชั่วครู่ แต่สคริปต์ไม่แก้ `config.toml`
 
 ## การเขียนพาธ Windows ใน TOML
 
@@ -46,7 +58,7 @@ command = 'C:\Program Files\nodejs\node.exe'   # literal string ไม่ต้�
 
 - `state/backups/` สำเนาที่ผ่านล่าสุด 20 รุ่น พร้อม SHA-256
 - `state/quarantine/` ไฟล์เสียก่อนกู้คืน ไม่ลบอัตโนมัติ
-- `state/events.jsonl` เวลา UTC ชนิดเหตุการณ์ hash และตำแหน่งผิดพลาด **ไม่มีเนื้อหา config** หมุน log เมื่อเกิน 2 MB
+- `state/events.jsonl` เวลา UTC ชนิดเหตุการณ์ hash และตำแหน่งผิดพลาด **ไม่มีเนื้อหา config** หมุน log เมื่อเกิน 2 MB ชื่อเหตุการณ์อยู่ใน [สถาปัตยกรรม](docs/ARCHITECTURE.th.md#บันทึกเหตุการณ์-event-log)
 - `state/` จำกัดสิทธิ์เฉพาะผู้ใช้ที่ติดตั้ง SYSTEM และ Administrators เพราะสำเนาอาจมี API key หรือ token
 - `state/`, `work/` และ `runtime.json` อยู่ใน `.gitignore` — **ห้ามแชร์หรือ commit โฟลเดอร์ `state/`**
 - เครื่องมือไม่ติดต่อเครือข่าย ไม่แก้ชื่อโมเดล นโยบายสิทธิ์ หรือการตั้งค่า MCP
@@ -69,6 +81,23 @@ Unregister-ScheduledTask -TaskName 'Codex Config Guard' -Confirm:$false   # ถ�
 - หากสำเนาทุกชุดเสีย จะไม่เขียนค่าเริ่มต้นทับ และตัวเฝ้าดูทำงานเฉพาะช่วงที่ผู้ใช้ล็อกอิน
 - การแจ้งเตือนเป็น tray balloon ซึ่ง Windows อาจซ่อน ตรวจ `status` หรือ log ได้เสมอ
 
+## แก้ปัญหาที่พบบ่อย
+
+| ข้อความหรืออาการ | ความหมาย | สิ่งที่ควรทำ |
+|---|---|---|
+| `pythonw.exe is required for an invisible watcher.` | ไม่พบ `pythonw.exe` ในโฟลเดอร์เดียวกับ `python.exe` | ติดตั้ง Python ใหม่ด้วยตัวติดตั้งมาตรฐาน แล้วรัน `Install.cmd` อีกครั้ง |
+| `Python 3.11+ with tomllib is required.` | Python ที่อยู่ใน PATH เก่ากว่า 3.11 | ติดตั้ง Python 3.11 ขึ้นไป แล้วรัน `Install.cmd` อีกครั้ง |
+| `Initial config validation/backup failed. Task was not installed.` | `config.toml` ปัจจุบันไม่ใช่ TOML ที่ถูกต้อง | รัน `.\Guard.ps1 check` แก้บรรทัดและคอลัมน์ที่ระบุ แล้วรัน `Install.cmd` อีกครั้ง |
+| `An unrelated scheduled task already uses this name. It was not changed.` | มีงานอื่นใช้ชื่อ *Codex Config Guard* อยู่ | เปลี่ยนชื่อหรือลบงานนั้น แล้วรัน `Install.cmd` อีกครั้ง |
+| `status` แสดง `"heartbeat_recent": false` | ตัวเฝ้าดูไม่ได้ทำงาน | รัน `Verify-Installation.ps1` หรือ `Start-ScheduledTask` ตามตัวอย่างด้านบน |
+| `no_valid_backup` | ไม่มีสำเนาใดผ่านการตรวจ และไม่มีการเขียนทับ | ดูใน `state/quarantine/` แก้ `config.toml` ด้วยมือ แล้วรัน `check` |
+| `config_changed` | ไฟล์เปลี่ยนระหว่างที่เครื่องมือทำงาน | บันทึกงานในโปรแกรมแก้ไข รอสักครู่ แล้วรันคำสั่งอีกครั้ง |
+
+## เอกสารเพิ่มเติม
+
+- [สถาปัตยกรรมและลำดับการทำงาน](docs/ARCHITECTURE.th.md) · [Architecture (English)](docs/ARCHITECTURE.md)
+- อ้างอิงการตั้งค่า Codex: https://learn.chatgpt.com/docs/config-file/config-reference
+
 ## เครื่องมือแนะนำ: Codex Sidebar Repair
 
 หากปัญหาคือ **โปรเจกต์หรือการจัดกลุ่มแชตหายจาก sidebar ของ Codex desktop** (ข้อมูลยังอยู่ในฐานข้อมูล) แนะนำ
@@ -79,11 +108,6 @@ Unregister-ScheduledTask -TaskName 'Codex Config Guard' -Confirm:$false   # ถ�
 - อาศัยรูปแบบข้อมูลภายในที่อาจเปลี่ยนตามเวอร์ชัน
 
 Config Guard ดูแลไฟล์ตั้งค่า ส่วน Sidebar Repair ดูแลสถานะ sidebar ใช้ร่วมกันได้
-
-## เอกสารเพิ่มเติม
-
-- [สถาปัตยกรรมและลำดับการทำงาน](docs/ARCHITECTURE.th.md) · [Architecture (English)](docs/ARCHITECTURE.md)
-- อ้างอิงการตั้งค่า Codex: https://learn.chatgpt.com/docs/config-file/config-reference
 
 ## ทดสอบ
 
