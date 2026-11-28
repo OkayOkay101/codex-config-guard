@@ -1,6 +1,6 @@
 # Codex Config Guard
 
-English | [ไทย](README.th.md)
+[English](README.md) | [ภาษาไทย](README_TH.md)
 
 Automatic syntax checking and recovery for the Codex `config.toml` on Windows — works without opening Codex.
 The target file is `%CODEX_HOME%\config.toml` when that variable is set, otherwise `%USERPROFILE%\.codex\config.toml`.
@@ -116,7 +116,3 @@ python -m unittest discover -v
 ```
 
 Tests use mock files under `work/` and never touch the real config.
-
-## License
-
-[MIT No Attribution (MIT-0)](LICENSE) — use, modify and redistribute freely, commercially or not, without keeping the copyright notice.
